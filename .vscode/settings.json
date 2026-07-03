@@ -1,0 +1,8 @@
+{
+  "task.allowAutomaticTasks": "on",
+  "debug.javascript.autoAttachFilter": "disabled",
+  "terminal.integrated.env.linux": {
+    "NODE_OPTIONS": "",
+    "VSCODE_INSPECTOR_OPTIONS": ""
+  }
+}

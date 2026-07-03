@@ -1,0 +1,1 @@
+Please see the md files in /docs . We are currently setting up a dev container based monorepo development workflow. 

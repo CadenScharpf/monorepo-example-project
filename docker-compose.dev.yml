@@ -7,5 +7,56 @@ services:
     env_file:
       - .env
     working_dir: /app
+    command: ["sh", "-c", "while sleep 1000; do :; done"]
     environment:
       - NODE_ENV=development
+    volumes:
+      - type: bind
+        source: .
+        target: /app
+        consistency: cached
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+      - type: volume
+        source: pnpm-store
+        target: /root/.pnpm-store
+      - type: volume
+        source: node-modules-root
+        target: /app/node_modules
+      - type: volume
+        source: node-modules-server-app-1
+        target: /app/apps/server-app-1/node_modules
+      - type: volume
+        source: node-modules-web-app-1
+        target: /app/apps/web-app-1/node_modules
+      - type: volume
+        source: node-modules-database
+        target: /app/packages/database/node_modules
+      - type: volume
+        source: node-modules-eslint-config
+        target: /app/packages/eslint-config/node_modules
+      - type: volume
+        source: node-modules-jest-presets
+        target: /app/packages/jest-presets/node_modules
+      - type: volume
+        source: node-modules-logger
+        target: /app/packages/logger/node_modules
+      - type: volume
+        source: node-modules-typescript-config
+        target: /app/packages/typescript-config/node_modules
+      - type: volume
+        source: node-modules-ui
+        target: /app/packages/ui/node_modules
+
+volumes:
+  pnpm-store:
+  node-modules-root:
+  node-modules-server-app-1:
+  node-modules-web-app-1:
+  node-modules-database:
+  node-modules-eslint-config:
+  node-modules-jest-presets:
+  node-modules-logger:
+  node-modules-typescript-config:
+  node-modules-ui:

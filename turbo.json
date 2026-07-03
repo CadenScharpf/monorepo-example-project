@@ -28,7 +28,15 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "env": [
+        "WEB_APP_1_BASE_PATH",
+        "WEB_APP_1_PORT",
+        "WEB_APP_1_DEBUG_PORT",
+        "SERVER_APP_1_BASE_PATH",
+        "SERVER_APP_1_PORT",
+        "SERVER_APP_1_DEBUG_PORT"
+      ]
     },
     "clean": {
       "cache": false

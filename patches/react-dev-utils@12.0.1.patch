@@ -1,0 +1,17 @@
+diff --git a/clearConsole.js b/clearConsole.js
+index 2099a57ec35433f5dfd5d3e0b4c881d9050a0c53..2e0ac9d9ee0cf531ab5d36c56387add31042590f 100644
+--- a/clearConsole.js
++++ b/clearConsole.js
+@@ -7,10 +7,7 @@
+ 
+ 'use strict';
+ 
+-function clearConsole() {
+-  process.stdout.write(
+-    process.platform === 'win32' ? '\x1B[2J\x1B[0f' : '\x1B[2J\x1B[3J\x1B[H'
+-  );
+-}
++// Patched: no-op to prevent terminal clearing during dev server recompilation.
++function clearConsole() {}
+ 
+ module.exports = clearConsole;
