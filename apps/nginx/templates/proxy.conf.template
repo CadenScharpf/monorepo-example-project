@@ -14,8 +14,8 @@ server {
     absolute_redirect off;
     resolver 127.0.0.11 ipv6=off valid=10s;
 
-    set $web_app_1 http://${WEB_APP_1_NAME}:80;
-    set $server_app_1 http://${SERVER_APP_1_NAME}:80;
+    set $web_app_1 http://${WEB_APP_1_UPSTREAM};
+    set $server_app_1 http://${SERVER_APP_1_UPSTREAM};
 
     location = /${WEB_APP_1_BASE_PATH} {
         return 301 /${WEB_APP_1_BASE_PATH}/;

@@ -1,5 +1,10 @@
 services:
 
+  nginx:
+    environment:
+      - WEB_APP_1_UPSTREAM=workspace:${WEB_APP_1_PORT}
+      - SERVER_APP_1_UPSTREAM=workspace:${SERVER_APP_1_PORT}
+
   workspace:
     build:
       context: .
@@ -48,6 +53,7 @@ services:
       - type: volume
         source: node-modules-ui
         target: /app/packages/ui/node_modules
+    networks: [appnet, default]
 
 volumes:
   pnpm-store:

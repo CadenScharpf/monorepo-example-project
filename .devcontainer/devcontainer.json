@@ -6,20 +6,20 @@
   ],
   "service": "workspace",
   "runServices": [
-    "postgres"
+    "postgres",
+    "nginx"
   ],
   "shutdownAction": "stopCompose",
   "workspaceFolder": "/app",
   "remoteUser": "root",
   "forwardPorts": [
-    18080,
     18081,
     19226,
     19228
   ],
   "portsAttributes": {
     "18080": {
-      "label": "Web App 1"
+      "label": "Nginx Proxy"
     },
     "18081": {
       "label": "Server App 1"

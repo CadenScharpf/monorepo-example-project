@@ -21,13 +21,13 @@ services:
     restart: always
     env_file:
       - .env
+    environment:
+      - WEB_APP_1_UPSTREAM=${WEB_APP_1_NAME}:80
+      - SERVER_APP_1_UPSTREAM=${SERVER_APP_1_NAME}:80
     ports:
       - "${PORT:-80}:80"
     volumes:
       - ./apps/nginx/templates/proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
-    depends_on:
-      - web-app-1
-      - server-app-1
     networks: [appnet]
 
   postgres:
