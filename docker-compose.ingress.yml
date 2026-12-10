@@ -1,0 +1,13 @@
+services:
+  nginx:
+    ports: !reset []
+    networks:
+      appnet:
+      ingress:
+        aliases:
+          - ${MONOREPO_INGRESS_ALIAS:-monorepo-example-project-gateway}
+
+networks:
+  ingress:
+    external: true
+    name: ${INGRESS_NETWORK:-homelab-ingress}

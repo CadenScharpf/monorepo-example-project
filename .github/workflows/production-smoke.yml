@@ -1,0 +1,35 @@
+name: Production smoke test
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PORT: '18080'
+      WEB_APP_1_BASE_PATH: smoke-web
+      SERVER_APP_1_BASE_PATH: smoke-api
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and start production services
+        run: |
+          cp .env.example .env
+          docker compose up --build --wait nginx web-app-1 server-app-1 postgres
+      - name: Check routes through nginx
+        run: |
+          curl --fail --silent --show-error --max-time 5 --retry 12 --retry-all-errors \
+            --retry-delay 2 "http://127.0.0.1:${PORT}/${SERVER_APP_1_BASE_PATH}/health" >/dev/null
+          python3 scripts/smoke-production.py "http://127.0.0.1:${PORT}" \
+            --web-path "$WEB_APP_1_BASE_PATH" --api-path "$SERVER_APP_1_BASE_PATH"
+      - name: Print service logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Remove test stack
+        if: always()
+        run: docker compose down --volumes

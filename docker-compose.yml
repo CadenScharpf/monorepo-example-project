@@ -17,22 +17,22 @@ services:
 
   nginx:
     image: nginx:1.27-alpine
-    container_name: nginx
     restart: always
     env_file:
       - .env
     environment:
-      - WEB_APP_1_UPSTREAM=${WEB_APP_1_NAME}:80
-      - SERVER_APP_1_UPSTREAM=${SERVER_APP_1_NAME}:80
+      - WEB_APP_1_BASE_PATH=${WEB_APP_1_BASE_PATH:-web-app-1}
+      - WEB_APP_1_UPSTREAM=web-app-1:80
+      - SERVER_APP_1_BASE_PATH=${SERVER_APP_1_BASE_PATH:-server-app-1}
+      - SERVER_APP_1_UPSTREAM=server-app-1:80
     ports:
-      - "${PORT:-80}:80"
+      - "127.0.0.1:${PORT:-80}:80"
     volumes:
       - ./apps/nginx/templates/proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
     networks: [appnet]
 
   postgres:
     image: postgres:16-alpine
-    container_name: postgres-db
     restart: always
     env_file:
       - .env
@@ -40,8 +40,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?err}
       POSTGRES_USER: ${POSTGRES_USER:?err}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?err}
-    ports:
-      - "${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -54,13 +52,14 @@ services:
   web-app-1:
     <<: *default-cfg
     build:
-      target: runner
-      args: 
-        - PROJECT=web-app-1
-    container_name: ${WEB_APP_1_NAME:?err}
+      target: web-runner
+      args:
+        PROJECT: web-app-1
+        WEB_APP_1_BASE_PATH: ${WEB_APP_1_BASE_PATH:-web-app-1}
     #volumes:
     environment:
       - NODE_ENV=production
+      - WEB_APP_1_BASE_PATH=${WEB_APP_1_BASE_PATH:-web-app-1}
     networks: [appnet]
 
   server-app-1:
@@ -69,10 +68,7 @@ services:
       target: runner
       args: 
         - PROJECT=server-app-1
-    container_name: ${SERVER_APP_1_NAME:?err}
     environment:
       - NODE_ENV=production
       - PORT=80
     networks: [appnet, dbnet]
-
-#  ${SERVER_APP_1_NAME:?err}:

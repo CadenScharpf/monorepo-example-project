@@ -53,7 +53,7 @@ services:
       - type: volume
         source: node-modules-ui
         target: /app/packages/ui/node_modules
-    networks: [appnet, default]
+    networks: [appnet, dbnet, default]
 
 volumes:
   pnpm-store:

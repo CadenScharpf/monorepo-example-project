@@ -1,0 +1,16 @@
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    location /${WEB_APP_1_BASE_PATH}/static/ {
+        try_files $uri =404;
+    }
+
+    location /${WEB_APP_1_BASE_PATH}/ {
+        try_files $uri $uri/ /${WEB_APP_1_BASE_PATH}/index.html;
+    }
+
+    location / {
+        return 404;
+    }
+}

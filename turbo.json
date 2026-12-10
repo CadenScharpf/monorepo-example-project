@@ -3,9 +3,9 @@
   "tasks": {
     "build": {
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "public/dist/**"],
+      "outputs": ["build/**", "dist/**", ".next/**", "!.next/cache/**", "public/dist/**"],
       "dependsOn": ["^build", "^db:generate"],
-      "env": ["NEXT_PUBLIC_API_HOST", "DATABASE_URL", "TOP_LEVEL_DOMAIN", "PROTOCOL"]
+      "env": ["NEXT_PUBLIC_API_HOST", "DATABASE_URL", "TOP_LEVEL_DOMAIN", "PROTOCOL", "PUBLIC_URL"]
     },
     "start": {
       "inputs": ["$TURBO_DEFAULT$", ".env*"],

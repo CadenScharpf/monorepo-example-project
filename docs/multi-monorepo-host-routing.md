@@ -1,137 +1,40 @@
-# Multi-Monorepo Host Routing (Cloudflare + Host Nginx)
+# Multi-Monorepo Host Routing
 
-## Goal
+HomeLab nginx terminates public TLS and selects a monorepo by hostname. Each monorepo's nginx routes app paths inside that hostname. Containers in a monorepo reach Postgres at `postgres:5432`.
 
-Run multiple monorepos of this framework on the same machine behind one domain, with URLs such as:
+## Connect a monorepo to HomeLab
 
-- `https://mono-repo-1.cadenscharpf.com/web-app-1`
-- `https://mono-repo-2.cadenscharpf.com/web-app-1`
+Both stacks must use the same Docker Engine. Create the shared Docker network once.
 
-Each monorepo keeps its own internal nginx for app-level routing, while a host-level external nginx routes by subdomain.
-
-## Architecture
-
-Request path:
-
-1. Browser resolves subdomain in Cloudflare DNS.
-2. Cloudflare sends traffic to your host public IP.
-3. Host nginx routes by `Host` header to the correct monorepo port.
-4. Monorepo nginx routes app paths (`/web-app-1`, `/server-app-1`) to internal services.
-
-This gives strong monorepo isolation and keeps app routing logic inside each repo.
-
-## Cloudflare DNS
-
-Create one DNS record per monorepo host, all pointing to the same machine IP:
-
-- `mono-repo-1.cadenscharpf.com` -> your host public IP
-- `mono-repo-2.cadenscharpf.com` -> your host public IP
-
-Recommended:
-
-- Record type: `A` (or `AAAA` if you have IPv6)
-- Proxy mode: start with DNS only while validating; switch to proxied once stable
-
-## Your Dynamic-IP Updater Container
-
-Your IP-updater container is relevant and useful.
-
-It should update the Cloudflare DNS records when your home/public IP changes. That solves DNS correctness. It does not replace host nginx routing or per-monorepo port mapping.
-
-If the updater supports multiple hostnames, ensure it updates both subdomains (or all monorepo subdomains you use).
-
-## Host Nginx (External Edge)
-
-Host nginx should listen on `80/443` and route each subdomain to a different local monorepo port.
-
-Example:
-
-```nginx
-# /etc/nginx/conf.d/monorepos.conf
-
-server {
-    listen 80;
-    server_name mono-repo-1.cadenscharpf.com;
-
-    location / {
-        proxy_pass http://127.0.0.1:8080;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-    }
-}
-
-server {
-    listen 80;
-    server_name mono-repo-2.cadenscharpf.com;
-
-    location / {
-        proxy_pass http://127.0.0.1:8081;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-    }
-}
+```sh
+docker network create homelab-ingress
 ```
 
-Notes:
+In the monorepo's `.env`, set `REPO_HOST` to the public hostname and `PROTOCOL=https`. Give each monorepo a distinct `MONOREPO_INGRESS_ALIAS`. The default is `monorepo-example-project-gateway`. Use the same alias in the corresponding HomeLab nginx upstream. If you choose a different network name, set `INGRESS_NETWORK` in both stacks.
 
-- Use TLS (`443`) with certificates once routing is confirmed.
-- Keep host nginx as the only public edge.
-- Monorepo ports (`8080`, `8081`, etc.) should only be reachable locally on the host when possible.
+From the monorepo root, start production with the ingress override.
 
-## Per-Repo Configuration
-
-Each monorepo needs a unique `PORT` and repo-specific `REPO_HOST`.
-
-Example for repo 1 (`.env`):
-
-```env
-REPO_HOST=mono-repo-1.cadenscharpf.com
-PORT=8080
-WEB_APP_1_BASE_PATH=web-app-1
-SERVER_APP_1_BASE_PATH=server-app-1
+```sh
+./build.prod.sh --ingress --wait
 ```
 
-Example for repo 2 (`.env`):
+The override removes the monorepo gateway's host port and joins it to the shared network. Only gateway containers need to join that network. nginx uses the unique alias to reach the correct monorepo even when its container is recreated. [Compose networking](https://docs.docker.com/compose/how-tos/networking/)
 
-```env
-REPO_HOST=mono-repo-2.cadenscharpf.com
-PORT=8081
-WEB_APP_1_BASE_PATH=web-app-1
-SERVER_APP_1_BASE_PATH=server-app-1
+In HomeLab, put a certificate covering the public hostname and its key in the external TLS volume referenced by Compose. Point the public DNS entry at the address managed by HomeLab DDNS. For a Cloudflare-proxied hostname, set **Full (strict)** after establishing origin TLS. Zone-wide mode requires valid origin TLS for every proxied hostname. [Cloudflare certificate requirements](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/)
+
+Use HomeLab's `scripts/reload-nginx.sh` with the public API health URL to check the edge configuration, reload nginx and verify HTTPS. To exercise the health route, frontend page and JavaScript through the public endpoint, run this from the monorepo root with the app base paths from `.env`.
+
+```sh
+python3 scripts/smoke-production.py https://mono-repo.example.com \
+  --web-path web-app-1 --api-path server-app-1
 ```
 
-Then expected public URLs are:
+## Local development and multiple checkouts
 
-- `https://mono-repo-1.cadenscharpf.com/web-app-1`
-- `https://mono-repo-2.cadenscharpf.com/web-app-1`
+The base Compose file publishes nginx on `127.0.0.1:${PORT}`. Choose a distinct port for each checkout that needs its own local URL. Use distinct Compose project names for independent stacks. Compose defaults to the checkout directory name. Set `COMPOSE_PROJECT_NAME` in `.env` if directory names are the same, or use `docker compose -p <project-name>` consistently. Keep an existing project's name to keep using its database volume. [Compose project names](https://docs.docker.com/compose/how-tos/project-name/)
 
-## Validation Checklist
+Postgres stays on the project network by default. For host database tools, add the loopback-only database override and use `LOCAL_DATABASE_URL` from `.env`. Set a distinct `POSTGRES_HOST_PORT` for each checkout that enables it.
 
-1. Start each monorepo and verify its local port (`PORT`) is published.
-2. Verify host nginx routes each `Host` to the correct local monorepo port.
-3. Verify monorepo nginx serves app paths under `/<APP_BASE_PATH>`.
-4. Verify frontend assets load under the app base path.
-5. Verify websocket-based dev tooling works through both proxy layers.
-6. Verify Cloudflare DNS records point to your current public IP.
-
-## Common Pitfalls
-
-- Reusing the same `PORT` across multiple monorepos.
-- Forgetting to set per-repo `REPO_HOST`.
-- Missing websocket proxy headers on host nginx.
-- Frontend apps not configured for path-based hosting.
-- IP-updater only updating one subdomain when multiple are in use.
-
-## Summary
-
-Use Cloudflare for hostname-to-IP resolution, host nginx for subdomain-to-monorepo routing, and monorepo nginx for app-level path routing. Your IP-updater container remains important for keeping DNS records current, especially on dynamic residential IPs.
+```sh
+docker compose -f docker-compose.yml -f docker-compose.host-db.yml up -d postgres
+```

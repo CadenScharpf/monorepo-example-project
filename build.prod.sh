@@ -1,4 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 
-docker compose --env-file .env -f docker-compose.yml up -d --build "$@"
+compose_files=(-f docker-compose.yml)
+if [[ ${1:-} == --ingress ]]; then
+  compose_files+=(-f docker-compose.ingress.yml)
+  shift
+fi
+
+docker compose --env-file .env "${compose_files[@]}" up -d --build "$@"
