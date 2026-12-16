@@ -27,9 +27,22 @@ jobs:
             --retry-delay 2 "http://127.0.0.1:${PORT}/${SERVER_APP_1_BASE_PATH}/health" >/dev/null
           python3 scripts/smoke-production.py "http://127.0.0.1:${PORT}" \
             --web-path "$WEB_APP_1_BASE_PATH" --api-path "$SERVER_APP_1_BASE_PATH"
+      - name: Verify portable smoke entrypoint
+        run: bash scripts/smoke-production.sh --help
       - name: Print service logs on failure
         if: failure()
         run: docker compose logs --no-color
       - name: Remove test stack
         if: always()
         run: docker compose down --volumes
+
+
+  promotion-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify promotion with disposable Git remotes
+        run: python3 scripts/test-promotion.py
