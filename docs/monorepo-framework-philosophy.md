@@ -38,7 +38,7 @@ Takeaway:
 
 Container-to-container traffic should use Docker networking and Compose service DNS. Browser-facing links should use a single published HTTP entrypoint.
 
-The current framework uses nginx as that entrypoint. It publishes the host HTTP port and routes path-based URLs to internal services such as `web-app-1` and `server-app-1`. The public contract is split into two parts: a repo host such as `mono-repo-1.cadenscharpf.com`, and app base paths such as `/web-app-1`.
+The current framework uses nginx as that entrypoint. In local development it publishes a loopback HTTP port and routes path-based URLs to internal services such as `web-app-1` and `server-app-1`. For production behind a shared tunnel edge, the ingress override removes the published port; only the repo gateway joins the shared application network. The public contract is split into two parts: a registered repo host such as `mono-repo-1.example.com`, and app base paths such as `/web-app-1`.
 
 For local development, prefer a high host port (for example `PORT=18080`) instead of `80` when the stack is being accessed from Windows through WSL or Docker Desktop. This avoids conflicts and makes the browser entrypoint explicit.
 
@@ -179,10 +179,10 @@ If this repository is used as the basis for a new monorepo, preserve these defau
 
 When running multiple monorepos behind one external edge proxy, give each repo its own host and let the monorepo-local nginx route app paths inside that host. Example URLs:
 
-- `http://mono-repo-1.cadenscharpf.com/web-app-1`
-- `http://mono-repo-2.cadenscharpf.com/web-app-1`
+- `https://mono-repo-1.example.com/web-app-1`
+- `https://mono-repo-2.example.com/web-app-1`
 
-For a concrete Cloudflare plus host-nginx setup, see `docs/multi-monorepo-host-routing.md`.
+For a concrete shared Cloudflare Tunnel plus host-nginx setup, see `docs/multi-monorepo-host-routing.md`. Independent repo gateways never need a dedicated public tunnel, inbound router port or origin certificate in this hosting model.
 
 ## Summary
 

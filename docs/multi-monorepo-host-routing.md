@@ -1,8 +1,10 @@
 # Multi-Monorepo Host Routing
 
-HomeLab nginx terminates public TLS and selects a monorepo by hostname. Each monorepo's nginx routes app paths inside that hostname. Containers in a monorepo reach Postgres at `postgres:5432`.
+A shared Cloudflare Tunnel terminates public HTTPS at Cloudflare and forwards to a private host nginx listener. That nginx selects a monorepo by its explicitly registered hostname. Each monorepo's nginx routes app paths inside that hostname. Containers in a monorepo reach Postgres at `postgres:5432`.
 
-## Connect a monorepo to HomeLab
+## Connect a monorepo to a shared tunnel edge
+
+A checkout is not automatically public. Use a separate explicit hostname and an app-specific gateway alias; the example project is a template, not a registered public site. The shared edge is operated by the host, not by individual app repos.
 
 Both stacks must use the same Docker Engine. Create the shared Docker network once.
 
@@ -20,9 +22,9 @@ From the monorepo root, start production with the ingress override.
 
 The override removes the monorepo gateway's host port and joins it to the shared network. Only gateway containers need to join that network. nginx uses the unique alias to reach the correct monorepo even when its container is recreated. [Compose networking](https://docs.docker.com/compose/how-tos/networking/)
 
-In HomeLab, put a certificate covering the public hostname and its key in the external TLS volume referenced by Compose. Point the public DNS entry at the address managed by HomeLab DDNS. For a Cloudflare-proxied hostname, set **Full (strict)** after establishing origin TLS. Zone-wide mode requires valid origin TLS for every proxied hostname. [Cloudflare certificate requirements](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/)
+Register the exact public hostname in the host edge configuration and point its upstream at the app gateway alias. On the existing shared tunnel, create an explicit published application route to the private edge service (for example, `http://homelab-edge:8082`) and preserve the public HTTP Host header. Use the tunnel's proxied DNS target, not a wildcard or a public origin IP. Cloudflare serves the public certificate; the private origin listener uses HTTP on the isolated connector network. Do not open host/router ports, run app-specific tunnels or DDNS, or install per-app origin certificates. The host owns trusted connector-peer validation and forwarding-header handling; never attach app workloads to the connector's private origin network. [Cloudflare published applications](https://developers.cloudflare.com/tunnel/concepts/routing/)
 
-Use HomeLab's `scripts/reload-nginx.sh` with the public API health URL to check the edge configuration, reload nginx and verify HTTPS. To exercise the health route, frontend page and JavaScript through the public endpoint, run this from the monorepo root with the app base paths from `.env`.
+Deploy the host nginx configuration through its reviewed release workflow rather than manually editing a production checkout. Verify public HTTPS and the application's behavior. To exercise the health route, frontend page and JavaScript through the public endpoint, run this from the monorepo root with the app base paths from `.env`.
 
 ```sh
 python3 scripts/smoke-production.py https://mono-repo.example.com \
