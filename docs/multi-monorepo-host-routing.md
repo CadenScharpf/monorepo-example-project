@@ -6,6 +6,14 @@ A shared Cloudflare Tunnel terminates public HTTPS at Cloudflare and forwards to
 
 A checkout is not automatically public. Use a separate explicit hostname and an app-specific gateway alias; the example project is a template, not a registered public site. The shared edge is operated by the host, not by individual app repos.
 
+### Managed hosting versus standalone testing
+
+On a centrally managed host, the hosting operator owns the shared network, canonical registry, configuration generation, routing, release state and scheduled deployment engine. Ask the operator to register a trusted repository with a stable Compose project, unique gateway alias, exact hostname, production branch, ignored environment and compatible smoke contract. Keep both routing and automated deployment disabled until the first candidate passes private readiness. The host then reviews the route-only release, publishes the exact hostname on the existing tunnel, verifies public smoke and application functionality, and enables deployment polling. One shared task or service can manage independent app releases; do not install a competing per-app deployment task.
+
+The template is not automatically compatible with every hosting engine. Adapt a derived repository's production Compose files, readiness and public smoke command to the operator's documented contract, then test it in disposable CI. Keep the public, reusable production-promotion workflow pinned to a reviewed commit in callers: it advances the current passing main SHA by fast-forward only, never promotes a pull request, and does not install services or require hosting secrets. Promotion and live deployment are separate checks.
+
+The following commands demonstrate standalone preparation and the ingress override. On a managed production host, the operator performs them through the central deployment engine instead; do not manually create a duplicate network, start unmanaged Compose projects, or edit production nginx files.
+
 Both stacks must use the same Docker Engine. Create the shared Docker network once.
 
 ```sh
