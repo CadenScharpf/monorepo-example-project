@@ -15,7 +15,7 @@ This repository now uses a devcontainer-first startup model.
 Compose generates project-scoped container names, so this project's nginx can
 run alongside nginx containers from other projects. Use distinct Compose project
 names and set a different `PORT` in each checkout's `.env`. The local gateway
-binds to `127.0.0.1`.
+binds to `127.0.0.1`. Production's optional ingress override removes that host port and joins the existing shared application ingress network. Local development does not require Cloudflare, a tunnel, a public hostname, or a change to router forwarding.
 
 The workspace connects to `postgres:5432` on the project network. For a database
 client on the host, start Postgres with the loopback port override and use
