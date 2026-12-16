@@ -1,0 +1,48 @@
+name: Promote tested production revision
+
+on:
+  workflow_call:
+    inputs:
+      tested_sha:
+        description: Commit that passed the caller's required checks
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: production-promotion
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Promote tested SHA (fast-forward only)
+        shell: bash
+        env:
+          TESTED_SHA: ${{ inputs.tested_sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "Promotion is only permitted for a main push"
+            exit 0
+          fi
+          if [[ ! "$TESTED_SHA" =~ ^[a-f0-9]{40}$ || "$TESTED_SHA" != "$GITHUB_SHA" || "$TESTED_SHA" != "$(git rev-parse HEAD)" ]]; then
+            echo "Tested commit does not match the main-push checkout" >&2
+            exit 1
+          fi
+          current=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$current" != "$TESTED_SHA" ]]; then
+            echo "Main advanced while this commit was being tested; not promoting"
+            exit 0
+          fi
+          git push origin "$TESTED_SHA:refs/heads/production"
